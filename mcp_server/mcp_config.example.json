@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "deploybot": {
+      "command": "C:/Users/yogesh/OneDrive/Desktop/JDCAP/backend/.venv/Scripts/python.exe",
+      "args": [
+        "C:/Users/yogesh/OneDrive/Desktop/JDCAP/mcp_server/server.py"
+      ],
+      "env": {
+        "DATABASE_URL": "postgresql+psycopg://deploybot:deploybot@localhost:5432/deploybot",
+        "AUTO_SQLITE_FALLBACK": "true"
+      }
+    }
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "name": "DeployBot CI/CD Failure Alerts (Slack + Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "deploybot-failure",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger-1",
+      "name": "DeployBot Failure Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-1",
+              "name": "slack_message",
+              "value": "=🚨 *CI/CD Failure Detected* in *{{ $json.body.repository }}* (`{{ $json.body.branch }}`)\n*Workflow:* {{ $json.body.workflow }}\n*Category:* {{ $json.body.error_category }} ({{ $json.body.severity }})\n*Root Cause:* {{ $json.body.root_cause }}\n*Fix:* {{ $json.body.suggested_fix }}",
+              "type": "string"
+            },
+            {
+              "id": "field-2",
+              "name": "telegram_message",
+              "value": "=🚨 <b>DeployBot CI/CD Alert</b>\n<b>Repo:</b> {{ $json.body.repository }} (<code>{{ $json.body.branch }}</code>)\n<b>Workflow:</b> {{ $json.body.workflow }}\n<b>Category:</b> {{ $json.body.error_category }}\n<b>Root Cause:</b> {{ $json.body.root_cause }}\n<b>Suggested Fix:</b> {{ $json.body.suggested_fix }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "format-alert-2",
+      "name": "Format Failure Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $('DeployBot Failure Webhook').item.json.body.severity }}",
+              "operation": "notEqual",
+              "value2": "low"
+            }
+          ]
+        }
+      },
+      "id": "severity-gate-3",
+      "name": "Filter Non-Low Severity",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.slack_message }) }}"
+      },
+      "id": "slack-notify-4",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: $json.telegram_message, parse_mode: 'HTML' }) }}"
+      },
+      "id": "telegram-notify-5",
+      "name": "Send Telegram Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 420]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"ok\": true, \"dispatched\": true }"
+      },
+      "id": "webhook-response-6",
+      "name": "Respond to DeployBot",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1220, 300]
+    }
+  ],
+  "connections": {
+    "DeployBot Failure Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format Failure Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Failure Report": {
+      "main": [
+        [
+          {
+            "node": "Filter Non-Low Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Non-Low Severity": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to DeployBot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond to DeployBot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond to DeployBot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
