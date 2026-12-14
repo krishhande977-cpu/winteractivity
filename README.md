@@ -154,6 +154,30 @@ Add `mcp_server/mcp_config.example.json` to your MCP client (Claude Desktop, Cur
 
 ---
 
+## Deploy to Production (Backend on Vercel + Frontend on Netlify)
+
+### 1. Deploy Backend (FastAPI) to Vercel
+1. Go to [vercel.com/new](https://vercel.com/new) and import `krishhande977-cpu/winteractivity`.
+2. Set **Root Directory** to `backend` (Vercel uses `backend/vercel.json` and `backend/api/index.py`).
+3. Add **Environment Variables** in Vercel Project Settings:
+   - `SECRET_KEY`: Random 32+ char JWT secret
+   - `DATABASE_URL`: PostgreSQL URL (e.g. Neon, Supabase, or Vercel Postgres: `postgresql+psycopg://user:pass@host/db?sslmode=require`)
+   - `AUTO_SQLITE_FALLBACK`: `true` (uses `/tmp/deploybot_local.db` if testing without Postgres)
+   - `DEMO_MODE`: `true`
+   - `GITHUB_WEBHOOK_SECRET`: Your GitHub webhook secret
+   - `CORS_ORIGINS`: `https://<your-site>.netlify.app,http://localhost:3000`
+   - Optional: `OPENAI_API_KEY`, `GEMINI_API_KEY`, `GITHUB_TOKEN`, `N8N_WEBHOOK_URL`, `SLACK_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
+4. Click **Deploy** and verify `https://<your-backend>.vercel.app/health` returns `{"status": "ok"}`.
+
+### 2. Deploy Frontend (Next.js) to Netlify
+1. Go to [app.netlify.com](https://app.netlify.com) -> **Add new site** -> **Import an existing project** -> select `krishhande977-cpu/winteractivity`.
+2. Root `netlify.toml` sets **Base directory** = `frontend`, **Build command** = `npm run build`, **Publish directory** = `.next`.
+3. Add **Environment Variable** in Netlify Site Settings:
+   - `NEXT_PUBLIC_API_URL`: `https://<your-backend>.vercel.app` (no trailing slash)
+4. Click **Deploy site** and open `https://<your-site>.netlify.app`.
+
+---
+
 ## Running Tests
 
 ```bash

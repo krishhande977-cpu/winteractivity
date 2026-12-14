@@ -1,4 +1,5 @@
 import logging
+import os
 from typing import Generator
 
 from sqlalchemy import create_engine, text
@@ -11,6 +12,13 @@ logger = logging.getLogger(__name__)
 
 class Base(DeclarativeBase):
     pass
+
+
+def _resolve_sqlite_path(configured_path: str) -> str:
+    # Vercel serverless filesystem is read-only except /tmp
+    if os.environ.get("VERCEL") and not configured_path.startswith("/tmp"):
+        return "/tmp/deploybot_local.db"
+    return configured_path
 
 
 def _build_engine():
@@ -36,12 +44,13 @@ def _build_engine():
     except Exception as exc:
         if not settings.AUTO_SQLITE_FALLBACK:
             raise
+        sqlite_path = _resolve_sqlite_path(settings.SQLITE_FALLBACK_PATH)
         logger.warning(
             "PostgreSQL unavailable (%s). Falling back to local SQLite at %s",
             exc,
-            settings.SQLITE_FALLBACK_PATH,
+            sqlite_path,
         )
-        sqlite_url = f"sqlite:///{settings.SQLITE_FALLBACK_PATH}"
+        sqlite_url = f"sqlite:///{sqlite_path}"
         return (
             create_engine(
                 sqlite_url,

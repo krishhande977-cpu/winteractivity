@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
+    CORS_ORIGIN_REGEX: str = r"https://.*\.netlify\.app"
 
     # Database
     DATABASE_URL: str = "postgresql+psycopg://deploybot:deploybot@localhost:5432/deploybot"
